@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Travel Planning Assistant</title>
+  <link rel="stylesheet" href="/Frontend/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <h1>AI Travel Planning Assistant</h1>
+        <p class="subtitle">Multi-agent travel planner powered by LangGraph &amp; Groq</p>
+      </div>
+      <span class="badge">Estimated Prices Only</span>
+    </header>
+
+    <main class="layout">
+      <!-- Left Panel: Strictly the 5 requested inputs -->
+      <aside class="form-card">
+        <h2>Trip Details</h2>
+        <p class="form-hint">Enter these 5 details to generate your complete travel plan.</p>
+
+        <form id="tripForm" novalidate>
+          <div class="field">
+            <label for="destination">Destination</label>
+            <input id="destination" name="destination" type="text" placeholder="e.g., Jaipur" required maxlength="100" />
+          </div>
+
+          <div class="field">
+            <label for="starting_location">Starting location</label>
+            <input id="starting_location" name="starting_location" type="text" placeholder="e.g., Chennai" required maxlength="100" />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="days">Number of days</label>
+              <input id="days" name="days" type="number" min="1" max="30" placeholder="3" required />
+            </div>
+
+            <div class="field">
+              <label for="travellers">Number of travellers</label>
+              <input id="travellers" name="travellers" type="number" min="1" max="20" placeholder="2" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="budget">Total budget</label>
+            <input id="budget" name="budget" type="text" placeholder="e.g., ₹25,000 or $1,000" required maxlength="50" />
+          </div>
+
+          <div id="errorBox" class="error-box hidden" role="alert"></div>
+
+          <button id="submitBtn" type="submit" class="btn-primary">Plan My Trip</button>
+        </form>
+
+        <div class="workflow-note">
+          <strong>Agent Workflow</strong>
+          <ul>
+            <li>Destination &amp; Budget run in parallel</li>
+            <li>Itinerary uses Destination output</li>
+            <li>Hotel uses Destination &amp; Budget</li>
+            <li>Orchestrator combines plan &amp; tips</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Right Panel: Output sections -->
+      <section class="results-area">
+        <div id="emptyState" class="empty-card">
+          <h3>Your complete travel plan will appear here</h3>
+          <p>Fill in your 5 trip details on the left and click <strong>Plan My Trip</strong> to get:</p>
+          <ul>
+            <li>Recommended tourist destinations</li>
+            <li>Estimated budget breakdown</li>
+            <li>Day-wise travel itinerary</li>
+            <li>Hotel recommendations</li>
+            <li>Useful travel tips</li>
+          </ul>
+        </div>
+
+        <div id="loadingState" class="loading-card hidden">
+          <div class="spinner"></div>
+          <h3>Planning your trip with 4 AI agents...</h3>
+          <p>Coordinating destination suggestions, budget breakdown, day-wise itinerary, hotel recommendations, and travel tips.</p>
+        </div>
+
+        <div id="planOutput" class="hidden">
+          <div class="summary-bar">
+            <div>
+              <h2 id="tripTitle">Your Travel Plan</h2>
+              <p id="tripMeta" class="trip-meta"></p>
+            </div>
+            <div class="disclaimer">
+              All costs, fares, timings, and hotel ranges are rough <strong>estimates</strong>, not live or verified prices. Always confirm before booking.
+            </div>
+          </div>
+
+          <nav class="tabs" role="tablist" aria-label="Travel plan sections">
+            <button class="tab active" data-target="all" type="button">All Sections</button>
+            <button class="tab" data-target="destinations" type="button">Destinations</button>
+            <button class="tab" data-target="budget_plan" type="button">Budget</button>
+            <button class="tab" data-target="itinerary" type="button">Itinerary</button>
+            <button class="tab" data-target="hotels" type="button">Hotels</button>
+            <button class="tab" data-target="travel_tips" type="button">Travel Tips</button>
+          </nav>
+
+          <div class="sections">
+            <article class="result-card" data-section="destinations">
+              <div class="card-head">
+                <h3>Recommended Tourist Destinations</h3>
+                <span class="agent-tag">Destination Agent</span>
+              </div>
+              <div id="sec-destinations" class="markdown"></div>
+            </article>
+
+            <article class="result-card" data-section="budget_plan">
+              <div class="card-head">
+                <h3>Estimated Budget Breakdown</h3>
+                <span class="agent-tag">Budget Agent</span>
+              </div>
+              <div id="sec-budget_plan" class="markdown"></div>
+            </article>
+
+            <article class="result-card" data-section="itinerary">
+              <div class="card-head">
+                <h3>Day-Wise Travel Itinerary</h3>
+                <span class="agent-tag">Itinerary Agent</span>
+              </div>
+              <div id="sec-itinerary" class="markdown"></div>
+            </article>
+
+            <article class="result-card" data-section="hotels">
+              <div class="card-head">
+                <h3>Hotel Recommendations</h3>
+                <span class="agent-tag">Hotel Agent</span>
+              </div>
+              <div id="sec-hotels" class="markdown"></div>
+            </article>
+
+            <article class="result-card" data-section="travel_tips">
+              <div class="card-head">
+                <h3>Useful Travel Tips</h3>
+                <span class="agent-tag">Orchestrator</span>
+              </div>
+              <div id="sec-travel_tips" class="markdown"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/Frontend/app.js"></script>
+</body>
+</html>
