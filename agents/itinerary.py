@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 
 
 def create_itinerary(destination: str, days: int, destination_suggestions: str, budget_plan: str = "") -> str:

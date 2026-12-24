@@ -14,7 +14,7 @@ from agents.hotel import suggest_hotels
 from agents.itinerary import create_itinerary
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 
 
 class TravelState(TypedDict, total=False):

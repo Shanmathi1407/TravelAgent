@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 
 ATTRACTION_RANGES = {1: "3–4", 2: "5–6", 3: "7–9", 4: "10–12", 5: "12–15", 6: "14–17", 7: "16–20", 8: "18–22", 9: "20–23", 10: "22–25"}
 

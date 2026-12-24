@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 
 CATEGORIES = [
     ("accommodation", "Accommodation", "Hotel or room expenses"),
@@ -71,7 +71,12 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
         reasoning_effort="low",
         response_format={"type": "json_object"},
     )
-    data = json.loads((res.choices[0].message.content or "{}").strip())
+    raw_json = (res.choices[0].message.content or "{}").strip()
+    m = re.search(r"\{[\s\S]*\}", raw_json)
+    try:
+        data = json.loads(m.group(0) if m else raw_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Budget Agent returned invalid data. Please try again.") from exc
     currency = sym or str(data.get("currency") or "").strip()
     amounts = {k: max(0.0, float(data.get(k, 0))) for k, _, _ in CATEGORIES}
     total_est = sum(amounts.values())
