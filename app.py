@@ -1,4 +1,4 @@
-"""FastAPI backend serving the AI Travel Planning Assistant frontend and API."""
+"""FastAPI backend serving the AI Travel Planning Assistant."""
 
 import os
 from pathlib import Path
@@ -12,9 +12,7 @@ from pydantic import BaseModel, Field
 
 from orchestrator import plan_trip
 
-BASE_DIR = Path(__file__).resolve().parent
-FRONTEND_DIR = BASE_DIR / "Frontend"
-
+FRONTEND_DIR = Path(__file__).resolve().parent / "Frontend"
 app = FastAPI(title="AI Travel Planning Assistant")
 if FRONTEND_DIR.exists():
     app.mount("/Frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="Frontend")
@@ -39,15 +37,9 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/plan")
-def generate_plan(payload: TripRequest) -> dict:
+def generate_plan(p: TripRequest) -> dict:
     try:
-        return plan_trip(
-            destination=payload.destination,
-            starting_location=payload.starting_location,
-            days=payload.days,
-            travellers=payload.travellers,
-            budget=payload.budget,
-        )
+        return plan_trip(p.destination, p.starting_location, p.days, p.travellers, p.budget)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except GroqError as exc:
@@ -55,4 +47,4 @@ def generate_plan(payload: TripRequest) -> dict:
 
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="127.0.0.1", port=int(os.getenv("PORT") or "8000"))
+    uvicorn.run("app:app", host=os.getenv("HOST") or "0.0.0.0", port=int(os.getenv("PORT") or "8000"))
