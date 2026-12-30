@@ -10,40 +10,53 @@ body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe 
 .page { max-width: 1280px; margin: 0 auto; padding: 20px 22px 40px; }
 
 .topbar {
-  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  padding: 20px 26px; margin-bottom: 22px; border-radius: 18px; border: 1px solid var(--border);
-  background: linear-gradient(125deg, #FFFFFF 0%, #FFF9E8 55%, #F3E8C8 100%); box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: center;
+  padding: 6px 0 18px; margin-bottom: 6px;
 }
-.topbar::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
-  background: linear-gradient(180deg, #F7D65B 0%, #DDAF32 100%);
-}
-.topbar::after {
-  content: ""; position: absolute; right: -44px; top: -48px; width: 150px; height: 150px;
-  border-radius: 50%; background: radial-gradient(circle, rgba(247, 214, 91, 0.32) 0%, rgba(247, 214, 91, 0) 70%); pointer-events: none;
-}
-.brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 15px; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: 11px; }
 .brand-icon {
-  flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
   background: var(--accent); border: 1px solid var(--highlight); color: var(--text);
-  box-shadow: 0 3px 10px rgba(221, 175, 50, 0.28);
+  box-shadow: 0 3px 10px rgba(221, 175, 50, 0.25);
 }
-.brand-icon svg { width: 24px; height: 24px; }
-.brand-text h1 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; color: var(--text); }
-.subtitle { margin: 4px 0 0; font-size: 13.5px; font-style: italic; color: var(--muted); }
-.header-aside { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
-.flight-art { width: 170px; height: 46px; display: block; opacity: 0.92; }
-.badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85); border: 1px solid var(--highlight); color: var(--text);
-  font-size: 11px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap;
-}
-.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--highlight); }
+.brand-icon svg { width: 19px; height: 19px; }
+.brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
 
-.layout { display: grid; grid-template-columns: 330px 1fr; gap: 22px; align-items: start; }
-.form-card { position: sticky; top: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
-.form-card h2 { margin: 0; font-size: 17px; color: var(--text); }
-.form-hint { margin: 4px 0 16px; font-size: 12.5px; color: var(--muted); }
+/* Homepage state: centered Travel Scrapbook layout */
+.layout { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.layout .results-area { order: 1; width: 100%; }
+.layout .form-card {
+  order: 2; position: static; width: 100%; max-width: 560px;
+  background: var(--surface); border: 1px solid #EDE0BF; border-radius: 22px;
+  padding: 28px 30px; box-shadow: 0 10px 28px rgba(73, 63, 50, 0.07);
+}
+.form-title { margin: 0; font-size: 21px; font-weight: 700; text-align: center; color: var(--text); letter-spacing: -0.015em; }
+.form-hint { margin: 5px 0 20px; font-size: 13px; text-align: center; color: #827765; }
+.layout:not(:has(#planOutput:not(.hidden))) .workflow-note { display: none; }
+
+/* Loading state: keep only the untouched centered biplane card */
+.layout:has(#loadingState:not(.hidden)) .form-card { display: none; }
+
+/* Results state: restore exact 2-column dashboard layout */
+.layout:has(#planOutput:not(.hidden)) {
+  display: grid; grid-template-columns: 330px 1fr; gap: 22px; align-items: start;
+}
+.layout:has(#planOutput:not(.hidden)) .form-card {
+  order: 0; position: sticky; top: 20px; max-width: none; padding: 20px; border-radius: 14px;
+}
+.layout:has(#planOutput:not(.hidden)) .form-title { font-size: 17px; text-align: left; }
+.layout:has(#planOutput:not(.hidden)) .form-hint { font-size: 12.5px; text-align: left; margin: 4px 0 16px; }
+.layout:has(#planOutput:not(.hidden)) .results-area { order: 0; }
+
+/* Scrapbook Hero */
+.scrapbook-hero { text-align: center; max-width: 780px; margin: 0 auto; padding: 6px 0 2px; }
+.hero-heading {
+  margin: 0; font-size: 36px; line-height: 1.18; font-weight: 700;
+  letter-spacing: -0.025em; color: var(--text);
+}
+.hero-subtitle { margin: 10px 0 20px; font-size: 15.5px; color: #827765; }
+.scrapbook-art { width: 100%; max-width: 740px; margin: 0 auto; }
+.scrapbook-art svg { width: 100%; height: auto; display: block; }
 
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -52,8 +65,8 @@ body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe 
 .field input::placeholder { color: rgba(73, 63, 50, 0.48); }
 .field input:focus { outline: 2px solid rgba(221, 175, 50, 0.35); border-color: var(--highlight); background: var(--surface); }
 
-.btn-primary { width: 100%; margin-top: 6px; padding: 11px 16px; border: 1px solid var(--highlight); border-radius: 9px; background: var(--accent); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; box-shadow: 0 2px 6px rgba(73, 63, 50, 0.08); }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary { width: 100%; margin-top: 8px; padding: 12px 18px; border: 1px solid var(--highlight); border-radius: 12px; background: var(--accent); color: var(--text); font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background 0.15s, transform 0.15s; box-shadow: 0 3px 10px rgba(221, 175, 50, 0.25); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 .error-box { margin: 4px 0 10px; padding: 9px 11px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--highlight); border-left: 4px solid var(--text); color: var(--text); font-size: 12.5px; font-weight: 500; }
 
@@ -141,10 +154,10 @@ body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe 
 .food-empty { margin: 0; font-size: 13.5px; color: var(--muted); }
 
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .form-card { position: static; }
-  .topbar { flex-direction: column; align-items: flex-start; padding: 18px 20px; gap: 12px; }
-  .brand-text h1 { font-size: 20px; }
-  .header-aside { width: 100%; justify-content: space-between; }
-  .flight-art { width: 130px; height: 36px; }
+  .layout:has(#planOutput:not(.hidden)) { grid-template-columns: 1fr; }
+  .layout:has(#planOutput:not(.hidden)) .form-card { position: static; }
+  .hero-heading { font-size: 27px; }
+  .hero-subtitle { font-size: 14px; margin-bottom: 14px; }
+  .layout .form-card { padding: 22px 20px; }
+  .field-row { grid-template-columns: 1fr; gap: 0; }
 }
