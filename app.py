@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from groq import GroqError
@@ -16,6 +16,14 @@ FRONTEND_DIR = Path(__file__).resolve().parent / "Frontend"
 app = FastAPI(title="AI Travel Planning Assistant")
 if FRONTEND_DIR.exists():
     app.mount("/Frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="Frontend")
+
+
+@app.middleware("http")
+async def no_stale_frontend(request: Request, call_next):
+    res = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/Frontend/"):
+        res.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return res
 
 
 class TripRequest(BaseModel):
