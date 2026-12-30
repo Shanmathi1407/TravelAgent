@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Travel Planning Assistant</title>
-  <link rel="stylesheet" href="/Frontend/styles.css?v=3" />
+  <link rel="stylesheet" href="/Frontend/styles.css?v=5" />
 </head>
 <body>
   <div class="page">
@@ -85,10 +85,90 @@
             <li>Local food recommendations</li>
           </ul>
         </div>
-        <div id="loadingState" class="loading-card hidden">
-          <div class="spinner"></div>
-          <h3>Planning your trip with 3 AI agents...</h3>
-          <p>Coordinating destination &amp; local food suggestions, budget breakdown, and day-wise itinerary.</p>
+        <div id="loadingState" class="loading-card hidden" role="status" aria-live="polite">
+          <div class="loading-scene" aria-hidden="true">
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Soft glowing sun -->
+              <g class="sky-sun">
+                <circle cx="116" cy="40" r="10" fill="#FFFFFF" />
+                <circle cx="116" cy="40" r="13" stroke="#FFF9E8" stroke-width="1.5" stroke-opacity="0.9" />
+                <path d="M116 20v4M116 56v4M96 40h4M132 40h4M102 26l3 3M127 51l3 3M102 54l3-3M127 29l3-3" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+              </g>
+
+              <!-- Tiny distant bird/plane silhouette -->
+              <g class="sky-distant">
+                <path d="M210 26l9 2 8-1-7 3-2 2-1-2-7-4z" fill="#8E6743" fill-opacity="0.85" />
+                <path d="M215 26l-2-3 5 2z" fill="#8E6743" fill-opacity="0.85" />
+              </g>
+
+              <!-- Soft white clouds -->
+              <g class="cloud cloud-slow">
+                <path d="M48 64h72a9 9 0 0 0 0-18 14 14 0 0 0-19-12 19 19 0 0 0-34 5 12 12 0 0 0-19 11 7 7 0 0 0 0 14Z" fill="#FFFFFF" />
+              </g>
+              <g class="cloud cloud-fast">
+                <path d="M196 64h58a8 8 0 0 0 0-15 11 11 0 0 0-14-9 15 15 0 0 0-28 5 9 9 0 0 0-16 8 6 6 0 0 0 0 11Z" fill="#FFFFFF" />
+              </g>
+              <g class="cloud cloud-fast">
+                <path d="M68 158h66a8 8 0 0 0 0-15 12 12 0 0 0-17-9 17 17 0 0 0-31 4 10 10 0 0 0-18 9 6 6 0 0 0 0 11Z" fill="#FFFFFF" />
+              </g>
+              <g class="cloud cloud-slow">
+                <path d="M206 160h76a9 9 0 0 0 0-17 14 14 0 0 0-19-11 20 20 0 0 0-36 5 12 12 0 0 0-21 11 6 6 0 0 0 0 12Z" fill="#FFFFFF" />
+              </g>
+
+              <!-- Aesthetic vintage biplane -->
+              <g class="biplane">
+                <!-- Rear tail wheel -->
+                <line x1="214" y1="95" x2="217" y2="108" stroke="#6E4A2E" stroke-width="1.4" />
+                <circle cx="217" cy="109" r="3.6" fill="#8C5B35" />
+                <!-- Main landing gear struts & wheels -->
+                <line x1="146" y1="96" x2="142" y2="117" stroke="#6E4A2E" stroke-width="1.6" />
+                <line x1="158" y1="96" x2="144" y2="117" stroke="#6E4A2E" stroke-width="1.3" />
+                <line x1="170" y1="96" x2="167" y2="114" stroke="#6E4A2E" stroke-width="1.6" />
+                <line x1="179" y1="96" x2="169" y2="114" stroke="#6E4A2E" stroke-width="1.3" />
+                <circle cx="141" cy="118" r="8.2" fill="#925F38" />
+                <circle cx="167" cy="115" r="7.4" fill="#925F38" />
+
+                <!-- Wing struts -->
+                <line x1="148" y1="72" x2="144" y2="95" stroke="#6E4A2E" stroke-width="1.3" />
+                <line x1="164" y1="73" x2="166" y2="96" stroke="#6E4A2E" stroke-width="1.3" />
+                <line x1="184" y1="74" x2="180" y2="96" stroke="#6E4A2E" stroke-width="1.3" />
+
+                <!-- Tail fin with cream stripes -->
+                <path d="M214 89c2-11 6-18 11-18 4 0 7 6 7 18z" fill="#E8B968" />
+                <path d="M216 81h14M217 85h15M218 77h10" stroke="#FFF9E8" stroke-width="2" stroke-linecap="round" />
+                <path d="M207 90l25-2 3 3-24 2z" fill="#D59A57" />
+
+                <!-- Fuselage body -->
+                <path d="M127 89c0-9 10-14 25-14 24 0 47 8 76 12v5c-27 4-54 8-78 8-14 0-23-4-23-11Z" fill="#F2BE6B" />
+                <path d="M127 89c0-8 7-12 13-13v24c-6-1-13-4-13-11Z" fill="#D59A57" />
+                <!-- Pilot cockpit detail -->
+                <path d="M174 79c4-3 10-3 13 0l2 3h-17z" fill="#6E4A2E" />
+                <circle cx="180" cy="79" r="3" fill="#FFF9E8" />
+                <circle cx="146" cy="87" r="1.8" fill="#493F32" />
+
+                <!-- Upper biplane wing -->
+                <path d="M120 69c0-4 7-5 20-3l28 4c4 1 6 3 4 5-2 2-12 2-24 1l-22-3c-4-1-6-2-6-4Z" fill="#C98A52" />
+                <path d="M158 68c12-4 28-3 36 0 4 1 4 4 0 5-9 2-22 2-32 0z" fill="#D59A57" />
+
+                <!-- Nose cone & spinning white propeller -->
+                <path d="M127 85l-6 4 6 4z" fill="#6E4A2E" />
+                <g class="propeller">
+                  <ellipse cx="122" cy="79" rx="2.6" ry="8" fill="#FFFFFF" />
+                  <ellipse cx="122" cy="99" rx="2.6" ry="8" fill="#FFFFFF" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <h3 class="loading-heading">Your adventure is taking shape...</h3>
+          <p class="loading-subtitle">Just a little moment. Something wonderful is coming!</p>
+          <div class="loading-track" aria-hidden="true"><span class="loading-bar"></span></div>
+          <p class="loading-caption">
+            <svg class="sparkle-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" />
+            </svg>
+            <span>Creating your travel experience</span>
+          </p>
         </div>
         <div id="planOutput" class="hidden">
           <div class="summary-bar">
