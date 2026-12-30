@@ -21,7 +21,16 @@ function renderMarkdown(md) {
     if (isTable(lines, i)) {
       const headers = parseRow(t); i += 2;
       const rows = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(parseRow(lines[i++]));
+      while (i < lines.length) {
+        if (!lines[i].trim()) {
+          let j = i;
+          while (j < lines.length && !lines[j].trim()) j++;
+          if (j < lines.length && lines[j].trim().startsWith("|")) { i = j; continue; }
+          break;
+        }
+        if (!lines[i].trim().startsWith("|")) break;
+        rows.push(parseRow(lines[i++]));
+      }
       html.push(`<div class="table-wrap"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }

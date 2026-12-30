@@ -39,7 +39,8 @@ def create_itinerary(destination: str, days: int, destination_suggestions: str, 
         temperature=0.3, max_tokens=min(4096, 1500 + days * 350), reasoning_effort="low",
     )
     text = (res.choices[0].message.content or "").strip()
-    return re.sub(r"\s*<br\s*/?>\s*", " · ", text, flags=re.I)
+    text = re.sub(r"\s*<br\s*/?>\s*", " · ", text, flags=re.I)
+    return re.sub(r"(\|)[ \t]*\r?\n(?:[ \t]*\r?\n)+(?=[ \t]*\|)", r"\1\n", text)
 
 
 if __name__ == "__main__":
