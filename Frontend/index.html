@@ -57,8 +57,8 @@
             </div>
           </div>
           <div class="field">
-            <label for="budget">Total budget</label>
-            <input id="budget" name="budget" type="text" placeholder="e.g., ₹25,000 or $1,000" required maxlength="50" />
+            <label for="budget">Total budget (₹)</label>
+            <input id="budget" name="budget" type="text" placeholder="e.g., ₹25,000" required maxlength="50" />
           </div>
           <div id="errorBox" class="error-box hidden" role="alert"></div>
           <button id="submitBtn" type="submit" class="btn-primary">Plan My Trip</button>
@@ -67,7 +67,7 @@
           <strong>Agent Workflow</strong>
           <ul>
             <li>Destination &amp; Budget run in parallel</li>
-            <li>Budget estimates costs &amp; suggests hotels</li>
+            <li>Budget estimates trip costs</li>
             <li>Itinerary uses Destination &amp; Budget</li>
             <li>Orchestrator combines the final plan</li>
           </ul>
@@ -80,14 +80,15 @@
           <p>Fill in your 5 trip details on the left and click <strong>Plan My Trip</strong> to get:</p>
           <ul>
             <li>Recommended tourist destinations</li>
-            <li>Estimated budget breakdown &amp; hotel recommendations</li>
+            <li>Estimated budget breakdown</li>
             <li>Day-wise travel itinerary</li>
+            <li>Local food recommendations</li>
           </ul>
         </div>
         <div id="loadingState" class="loading-card hidden">
           <div class="spinner"></div>
           <h3>Planning your trip with 3 AI agents...</h3>
-          <p>Coordinating destination suggestions, budget breakdown with hotel recommendations, and day-wise itinerary.</p>
+          <p>Coordinating destination &amp; local food suggestions, budget breakdown, and day-wise itinerary.</p>
         </div>
         <div id="planOutput" class="hidden">
           <div class="summary-bar">
@@ -95,13 +96,14 @@
               <h2 id="tripTitle">Your Travel Plan</h2>
               <p id="tripMeta" class="trip-meta"></p>
             </div>
-            <div class="disclaimer">All costs, fares, timings, and hotel ranges are rough <strong>estimates</strong>, not live or verified prices. Always confirm before booking.</div>
+            <div class="disclaimer">All costs, fares, and timings are rough <strong>estimates</strong>, not live or verified prices. Always confirm before booking.</div>
           </div>
           <nav class="tabs" role="tablist" aria-label="Travel plan sections">
             <button class="tab active" data-target="all" type="button">All Sections</button>
             <button class="tab" data-target="destinations" type="button">Destinations</button>
-            <button class="tab" data-target="budget_plan" type="button">Budget &amp; Hotels</button>
+            <button class="tab" data-target="budget_plan" type="button">Budget</button>
             <button class="tab" data-target="itinerary" type="button">Itinerary</button>
+            <button class="tab" data-target="local_food" type="button">Local Food</button>
           </nav>
           <div class="sections">
             <article class="result-card" data-section="destinations">
@@ -109,12 +111,16 @@
               <div id="sec-destinations" class="markdown"></div>
             </article>
             <article class="result-card" data-section="budget_plan">
-              <div class="card-head"><h3>Estimated Budget &amp; Hotel Recommendations</h3><span class="agent-tag">Budget Agent</span></div>
+              <div class="card-head"><h3>Estimated Budget Breakdown</h3><span class="agent-tag">Budget Agent</span></div>
               <div id="sec-budget_plan" class="markdown"></div>
             </article>
             <article class="result-card" data-section="itinerary">
               <div class="card-head"><h3>Day-Wise Travel Itinerary</h3><span class="agent-tag">Itinerary Agent</span></div>
               <div id="sec-itinerary" class="markdown"></div>
+            </article>
+            <article class="result-card" data-section="local_food">
+              <div class="card-head"><h3>Local Food Recommendations</h3><span class="agent-tag">Destination Agent</span></div>
+              <div id="sec-local_food" class="food-grid"></div>
             </article>
           </div>
         </div>

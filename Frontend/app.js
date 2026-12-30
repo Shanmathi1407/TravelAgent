@@ -45,6 +45,50 @@ function renderMarkdown(md) {
   return html.join("");
 }
 
+function renderFoodCards(foods) {
+  const container = $("sec-local_food");
+  container.innerHTML = "";
+  if (!Array.isArray(foods) || !foods.length) {
+    container.innerHTML = `<p class="food-empty">No local food recommendations available for this destination.</p>`;
+    return;
+  }
+  const makePlaceholder = () => {
+    const box = document.createElement("div");
+    box.className = "food-placeholder";
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`;
+    return box;
+  };
+  for (const item of foods) {
+    const card = document.createElement("div");
+    card.className = "food-card";
+    if (item.image && String(item.image).startsWith("https://")) {
+      const img = document.createElement("img");
+      img.className = "food-img";
+      img.src = item.image;
+      img.alt = item.name || "Local dish";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.replaceWith(makePlaceholder()));
+      card.appendChild(img);
+    } else {
+      card.appendChild(makePlaceholder());
+    }
+    const body = document.createElement("div");
+    body.className = "food-body";
+    const tag = document.createElement("span");
+    tag.className = "food-type";
+    tag.textContent = item.type || "Local Speciality";
+    const name = document.createElement("h4");
+    name.textContent = item.name || "";
+    const desc = document.createElement("p");
+    desc.textContent = item.description || "";
+    body.append(tag, name, desc);
+    card.appendChild(body);
+    container.appendChild(card);
+  }
+}
+
 function showError(msg) {
   $("errorBox").textContent = msg;
   $("errorBox").classList.remove("hidden");
@@ -88,6 +132,7 @@ $("tripForm").addEventListener("submit", async (e) => {
     $("tripMeta").textContent = `${t.days} day(s) · ${t.travellers} traveller(s) · Budget: ${t.budget}`;
     for (const k of ["destinations", "budget_plan", "itinerary"])
       $(`sec-${k}`).innerHTML = renderMarkdown(data[k]);
+    renderFoodCards(data.local_food);
     setActiveTab("all");
     $("loadingState").classList.add("hidden");
     $("planOutput").classList.remove("hidden");

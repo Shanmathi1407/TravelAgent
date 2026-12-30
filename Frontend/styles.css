@@ -102,6 +102,18 @@ body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe 
 .markdown th { background: var(--surface-alt); color: var(--text); font-weight: 600; }
 .markdown tr:nth-child(even) td { background: var(--bg); }
 
+.food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.food-card { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); transition: transform 0.15s, border-color 0.15s; }
+.food-card:hover { transform: translateY(-2px); border-color: var(--highlight); }
+.food-img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--surface-alt); border-bottom: 1px solid var(--border); }
+.food-placeholder { width: 100%; aspect-ratio: 16 / 10; display: grid; place-items: center; background: linear-gradient(135deg, #FFF9E8 0%, #F3E8C8 100%); color: var(--highlight); border-bottom: 1px solid var(--border); }
+.food-placeholder svg { width: 34px; height: 34px; }
+.food-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.food-type { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: var(--accent); border: 1px solid var(--highlight); color: var(--text); font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.food-body h4 { margin: 2px 0 0; font-size: 15px; line-height: 1.3; color: var(--text); }
+.food-body p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.food-empty { margin: 0; font-size: 13.5px; color: var(--muted); }
+
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .form-card { position: static; }
