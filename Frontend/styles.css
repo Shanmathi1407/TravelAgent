@@ -76,9 +76,22 @@ body:has(#emptyState:not(.hidden)) {
 /* Loading state: keep only the untouched centered biplane card */
 .layout:has(#loadingState:not(.hidden)) .form-card { display: none; }
 
+.header-actions { display: none; align-items: center; gap: 8px; }
+.page:has(#planOutput:not(.hidden)) .header-actions { display: inline-flex; }
+.page:has(#planOutput:not(.hidden)) .header-flight { display: none; }
+
+.print-plan-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px;
+  border-radius: 999px; border: 1px solid #DDAF32; background: #F7D65B;
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: background 0.15s, transform 0.15s; white-space: nowrap;
+}
+.print-plan-btn svg { width: 14px; height: 14px; }
+.print-plan-btn:hover { background: #DDAF32; transform: translateY(-1px); }
+
 /* Back to Home button: visible only on the results page */
 .back-home-btn {
-  display: none; align-items: center; gap: 7px; padding: 8px 16px;
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px;
   border-radius: 999px; border: 1px solid #E4D2A8; background: #FFFFFF;
   color: var(--text); font: inherit; font-size: 13px; font-weight: 600;
   cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s;
@@ -86,8 +99,23 @@ body:has(#emptyState:not(.hidden)) {
 }
 .back-home-btn svg { width: 15px; height: 15px; }
 .back-home-btn:hover { background: #F3E8C8; border-color: #DDAF32; transform: translateX(-2px); }
-.page:has(#planOutput:not(.hidden)) .back-home-btn { display: inline-flex; }
-.page:has(#planOutput:not(.hidden)) .header-flight { display: none; }
+
+.restore-bar {
+  margin-top: 12px; padding: 8px 12px; border-radius: 10px;
+  background: #FFF9E8; border: 1px dashed #DDAF32;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.restore-link {
+  background: none; border: none; padding: 0; color: #493F32; font: inherit;
+  font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; text-decoration: underline;
+  text-decoration-color: #DDAF32; text-underline-offset: 3px;
+}
+.restore-link:hover { color: #8A6518; }
+.restore-close {
+  background: none; border: none; padding: 0 4px; color: #827765; font-size: 16px;
+  line-height: 1; cursor: pointer;
+}
+.restore-close:hover { color: #493F32; }
 
 /* Results state: clean full-width travel journal layout */
 body:has(#planOutput:not(.hidden)) {
@@ -378,6 +406,17 @@ body:has(#planOutput:not(.hidden)) {
   .results-heading { font-size: 28px; }
   .budget-kpis { grid-template-columns: 1fr; }
   .card-head { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .back-home-btn span { display: none; }
-  .back-home-btn { padding: 8px 10px; }
+  .back-home-btn span, .print-plan-btn span { display: none; }
+  .back-home-btn, .print-plan-btn { padding: 8px 10px; }
+}
+
+@media print {
+  body { background: #FFFFFF !important; background-image: none !important; }
+  .page { max-width: none; padding: 0; }
+  .header-actions, .header-flight, .tabs, .form-card, #emptyState, #loadingState { display: none !important; }
+  .topbar { border-bottom: 1px solid #E6D5AE; padding-bottom: 8px; margin-bottom: 12px; }
+  .summary-bar, .result-card { box-shadow: none !important; border-color: #E6D5AE; break-inside: avoid; }
+  .result-card { display: block !important; page-break-inside: avoid; margin-bottom: 14px; }
+  .dest-card, .food-card, tr { break-inside: avoid; }
+  .summary-polaroid { transform: none; box-shadow: none; }
 }

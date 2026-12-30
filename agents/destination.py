@@ -1,4 +1,4 @@
-"""Destination Agent: suggests duration-scaled attractions and local food recommendations."""
+"""Destination Agent: returns structured attractions and local food with model fallback."""
 
 import json
 import os
@@ -9,17 +9,41 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, RateLimitError
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
+FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 ATTRACTION_RANGES = {1: "3–4", 2: "5–6", 3: "7–9", 4: "10–12", 5: "12–15", 6: "14–17", 7: "16–20", 8: "18–22", 9: "20–23", 10: "22–25"}
-_FOOD_SPLIT = "===LOCAL_FOOD_JSON==="
 
 
 def _target_count(days: int) -> str:
     return ATTRACTION_RANGES.get(days, f"{min(22 + (days - 10) * 2, 28)}–{min(25 + (days - 10) * 2, 32)}")
+
+
+def _call_json(client: Groq, messages: list[dict], max_tokens: int, temperature: float = 0.3) -> dict:
+    models = list(dict.fromkeys([GROQ_MODEL, FALLBACK_MODEL]))
+    last_err = None
+    for model in models:
+        try:
+            res = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                reasoning_effort="low",
+                response_format={"type": "json_object"},
+            )
+            raw = (res.choices[0].message.content or "{}").strip()
+            m = re.search(r"\{[\s\S]*\}", raw)
+            return json.loads(m.group(0) if m else raw)
+        except RateLimitError as exc:
+            last_err = exc
+            continue
+        except json.JSONDecodeError as exc:
+            raise ValueError("Could not parse destination data. Please try again.") from exc
+    raise last_err
 
 
 def _wiki_image(dish_name: str, wiki_title: str = "") -> str | None:
@@ -50,81 +74,96 @@ def _wiki_image(dish_name: str, wiki_title: str = "") -> str | None:
     return None
 
 
-def _parse_food_json(raw: str) -> list[dict]:
-    m = re.search(r"\[[\s\S]*\]", raw)
-    if not m:
-        return []
-    try:
-        items = json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return []
-    cleaned = []
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict) or not str(item.get("name", "")).strip():
-            continue
-        cleaned.append({
-            "name": str(item["name"]).strip(),
-            "type": str(item.get("type") or "Local Speciality").strip(),
-            "description": str(item.get("description") or "").strip(),
-            "wiki_title": str(item.get("wiki_title") or "").strip(),
-        })
-    return cleaned[:7]
+def _clean(val: object) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<br\s*/?>", " ", str(val or ""), flags=re.I)).strip()
 
 
-def suggest_destinations_and_food(destination: str, days: int) -> tuple[str, list[dict]]:
+def _format_attractions_md(attractions: list[dict], note: str) -> str:
+    if not attractions:
+        return ""
+    lines = ["| Attraction | Zone / Area | Description | Visit Time |", "| --- | --- | --- | --- |"]
+    for a in attractions:
+        lines.append(f"| **{a['name'].replace('|', '/')}** | {a['zone'].replace('|', '/')} | {a['description'].replace('|', '/')} | {a['duration'].replace('|', '/')} |")
+    if note:
+        lines.append(f"\n*{note}*")
+    return "\n".join(lines)
+
+
+def suggest_destinations_full(destination: str, days: int) -> tuple[str, list[dict], list[dict], str]:
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key or api_key == "your_groq_api_key_here":
         raise ValueError("GROQ_API_KEY is missing in Travel/.env.")
     target = _target_count(days)
     prompt = (
-        f"Provide TWO things for a {days}-day trip to {destination}:\n\n"
-        f"PART 1 — Tourist Attractions:\n"
-        f"Recommend {target} unique, real tourist attractions and experiences in {destination}.\n"
-        "- Include a balanced mix of beaches, historical/cultural sites, nature spots, sightseeing, and popular local experiences where relevant.\n"
-        "- List ONLY real places that actually exist in the destination; no duplicates and no made-up spots.\n"
-        "- Group the attractions by geographic area/zone (or island) so nearby places can be visited together.\n"
-        "- For each place give: name, area/zone, short 1-line description, and estimated visit duration.\n"
-        "- Provide enough places for the Itinerary Agent to schedule ~3–4 activities per day (lighter arrival/departure).\n"
-        "- Do not create a day-wise schedule. Do not invent live ticket prices or exact hours; note briefly to verify before travel.\n"
-        "- Do not use raw HTML tags such as <br>. Keep formatting clean and concise.\n\n"
-        f"PART 2 — Local Food Recommendations:\n"
-        f"Immediately after Part 1, write a single line containing EXACTLY `{_FOOD_SPLIT}`, followed by a valid JSON array of 5 to 7 popular, authentic local dishes/specialities specifically associated with {destination}.\n"
-        "- Include traditional dishes and well-known regional specialities (avoid generic items unless genuinely iconic to the place).\n"
-        "- Do NOT invent dishes or falsely claim an unrelated dish as a local speciality.\n"
-        '- Each JSON object must have: "name", "type" (e.g. "Traditional Dish", "Street Food", "Dessert", "Beverage"), "description" (1 short simple sentence), and "wiki_title" (exact English Wikipedia article title for the dish if one exists, otherwise "").'
+        f"Provide strict JSON for a {days}-day trip to {destination}:\n"
+        f"- \"attractions\": array of {target} unique, REAL tourist attractions in {destination}, grouped by geographic area/zone (or island). "
+        "Include a balanced mix of beaches, historical/cultural sites, nature spots, sightseeing, and local experiences where relevant. "
+        "No duplicates, no invented places. Each object: {\"name\", \"zone\", \"category\", \"description\" (1 concise line), \"duration\" (e.g. \"1.5–2 hrs\")}.\n"
+        "- \"note\": 1 short sentence reminding to verify opening hours and entry fees before travel.\n"
+        "- \"local_food\": array of 5 to 7 popular, authentic traditional dishes/specialities specifically associated with "
+        f"{destination} (no generic unrelated items, no invented dishes). "
+        "Each object: {\"name\", \"type\" (e.g. \"Traditional Dish\", \"Street Food\", \"Dessert\", \"Beverage\"), \"description\" (1 short simple sentence), \"wiki_title\" (exact English Wikipedia title if known, else \"\")}."
     )
-    res = Groq(api_key=api_key).chat.completions.create(
-        model=GROQ_MODEL,
-        messages=[
-            {"role": "system", "content": "You are an accurate travel destination and local cuisine guide with strong geographic and culinary knowledge."},
+    data = _call_json(
+        Groq(api_key=api_key),
+        [
+            {"role": "system", "content": "You are an accurate travel destination and local cuisine guide returning strict JSON only."},
             {"role": "user", "content": prompt},
         ],
-        temperature=0.35,
         max_tokens=min(3600, 1400 + days * 250),
-        reasoning_effort="low",
+        temperature=0.35,
     )
-    full = (res.choices[0].message.content or "").strip()
-    if _FOOD_SPLIT in full:
-        attractions, food_raw = full.split(_FOOD_SPLIT, 1)
-    else:
-        attractions, food_raw = full, ""
 
-    foods = _parse_food_json(food_raw)
+    attractions = []
+    seen = set()
+    for a in (data.get("attractions") or []):
+        if not isinstance(a, dict) or not _clean(a.get("name")):
+            continue
+        name = _clean(a["name"])
+        if name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        attractions.append({
+            "name": name,
+            "zone": _clean(a.get("zone")),
+            "category": _clean(a.get("category")),
+            "description": _clean(a.get("description")),
+            "duration": _clean(a.get("duration")),
+        })
+
+    note = _clean(data.get("note")) or "Verify current opening hours and entry fees before travel."
+    foods = []
+    for f in (data.get("local_food") or [])[:7]:
+        if not isinstance(f, dict) or not _clean(f.get("name")):
+            continue
+        foods.append({
+            "name": _clean(f["name"]),
+            "type": _clean(f.get("type") or "Local Speciality"),
+            "description": _clean(f.get("description")),
+            "wiki_title": _clean(f.get("wiki_title")),
+        })
+
     if foods:
         with ThreadPoolExecutor(max_workers=len(foods)) as pool:
             images = list(pool.map(lambda f: _wiki_image(f["name"], f.pop("wiki_title", "")), foods))
         for f, img in zip(foods, images):
             f["image"] = img
-    return attractions.strip(), foods
+
+    return _format_attractions_md(attractions, note), attractions, foods, note
+
+
+def suggest_destinations_and_food(destination: str, days: int) -> tuple[str, list[dict]]:
+    md, _, foods, _ = suggest_destinations_full(destination, days)
+    return md, foods
 
 
 def suggest_destinations(destination: str, days: int) -> str:
-    return suggest_destinations_and_food(destination, days)[0]
+    return suggest_destinations_full(destination, days)[0]
 
 
 if __name__ == "__main__":
-    places, foods = suggest_destinations_and_food("Jaipur", 3)
-    print(places)
-    print("\n=== LOCAL FOOD ===")
+    md, cards, foods, note = suggest_destinations_full("Jaipur", 3)
+    print(f"ATTRACTIONS ({len(cards)}):\n{md}")
+    print(f"\nLOCAL FOOD ({len(foods)}):")
     for item in foods:
         print(f"- {item['name']} ({item['type']}): {item['description']} | img={bool(item['image'])}")

@@ -139,61 +139,11 @@ function renderHeroPolaroid(destination) {
   loadWikiPhoto(ph, `${destination} landmark`, "polaroid-img", destination, (img) => img.replaceWith(makePinPlaceholder("polaroid-placeholder")));
 }
 
-function renderDestinations(md, destination) {
+function renderDestinations(data) {
   const container = $("sec-destinations");
-  const lines = (md || "").replace(/\r\n?/g, "\n").split("\n");
-  const items = [];
-  const notes = [];
-  let zone = "";
-
-  for (let i = 0; i < lines.length; ) {
-    const t = lines[i].trim();
-    if (!t || /^---+$/.test(t)) { i++; continue; }
-    const heading = t.match(/^#{1,4}\s+(.+)$/);
-    if (heading) {
-      zone = stripMd(heading[1]).replace(/^\d+[.)]\s*/, "").replace(/^[\p{Emoji}\uFE0F\u20E3\s]+/u, "").trim();
-      i++; continue;
-    }
-    if (isTable(lines, i)) {
-      const cols = parseRow(t).map((c) => stripMd(c).replace(/<[^>]+>/g, "").toLowerCase());
-      const iName = Math.max(0, cols.findIndex((c) => /name|attraction|place/.test(c)));
-      const iZone = cols.findIndex((c) => /area|zone|region|island|location/.test(c));
-      const iCat = cols.findIndex((c) => /type|cat/.test(c));
-      const iDesc = cols.findIndex((c) => /desc|about|highlight|summary/.test(c));
-      const iDur = cols.findIndex((c) => /time|dur|hour|visit/.test(c));
-      i += 2;
-      while (i < lines.length) {
-        if (!lines[i].trim()) {
-          let j = i;
-          while (j < lines.length && !lines[j].trim()) j++;
-          if (j < lines.length && lines[j].trim().startsWith("|")) { i = j; continue; }
-          break;
-        }
-        if (!lines[i].trim().startsWith("|")) break;
-        const rawCells = lines[i++].trim().replace(/^\||\|$/g, "").split("|").map(stripMd);
-        if (rawCells[iName]) {
-          items.push({
-            name: rawCells[iName],
-            zone: iZone >= 0 && rawCells[iZone] ? rawCells[iZone] : zone,
-            cat: iCat >= 0 ? rawCells[iCat] || "" : "",
-            description: iDesc >= 0 ? rawCells[iDesc] || "" : "",
-            duration: iDur >= 0 ? rawCells[iDur] || "" : "",
-          });
-        }
-      }
-      continue;
-    }
-    const bullet = t.match(/^(?:[-*•]|\d+\.)\s+\*\*(.+?)\*\*\s*(?:[—–:-]\s*(.+))?$/);
-    if (bullet && !/verify|note|tip|remember|opening hour/i.test(bullet[1])) {
-      items.push({ name: stripMd(bullet[1]), zone, cat: "", description: stripMd(bullet[2] || ""), duration: "" });
-      i++; continue;
-    }
-    if (/verify|note|remember|opening hour/i.test(t) && t.length < 240) notes.push(stripMd(t));
-    i++;
-  }
-
-  if (items.length < 2) {
-    container.innerHTML = renderMarkdown(md);
+  const cards = Array.isArray(data.attraction_cards) && data.attraction_cards.length ? data.attraction_cards : null;
+  if (!cards) {
+    container.innerHTML = renderMarkdown(data.destinations);
     return;
   }
 
@@ -203,7 +153,7 @@ function renderDestinations(md, destination) {
   container.innerHTML = "";
   const grid = document.createElement("div");
   grid.className = "dest-grid";
-  for (const item of items) {
+  for (const item of cards) {
     const card = document.createElement("div");
     card.className = "dest-card";
 
@@ -213,11 +163,11 @@ function renderDestinations(md, destination) {
     icon.className = "dest-pin";
     icon.innerHTML = pinSvg;
     const h4 = document.createElement("h4");
-    h4.textContent = item.name;
+    h4.textContent = item.name || "";
     head.append(icon, h4);
     card.appendChild(head);
 
-    if (item.zone || item.duration || item.cat) {
+    if (item.zone || item.duration || item.category) {
       const meta = document.createElement("div");
       meta.className = "dest-meta";
       if (item.zone) {
@@ -226,10 +176,10 @@ function renderDestinations(md, destination) {
         z.textContent = item.zone;
         meta.appendChild(z);
       }
-      if (item.cat) {
+      if (item.category) {
         const c = document.createElement("span");
         c.className = "meta-chip";
-        c.textContent = item.cat;
+        c.textContent = item.category;
         meta.appendChild(c);
       }
       if (item.duration) {
@@ -251,54 +201,55 @@ function renderDestinations(md, destination) {
     grid.appendChild(card);
   }
   container.appendChild(grid);
-  if (notes.length) {
+  if (data.attraction_note) {
     const fn = document.createElement("p");
     fn.className = "section-footnote";
-    fn.textContent = notes[0];
+    fn.textContent = data.attraction_note;
     container.appendChild(fn);
   }
 }
 
-function renderBudget(md) {
+function renderBudget(data) {
   const container = $("sec-budget_plan");
-  const findVal = (re) => { const m = (md || "").match(re); return m ? parseMoney(m[1]) : null; };
-  const userBudget = findVal(/^-\s*\**User's total budget:\**\s*₹?([\d,]+)/im);
-  const totalEst = findVal(/^-\s*\**(?:Total estimated expenses|Minimum realistic estimated amount):\**\s*₹?([\d,]+)/im);
-  const remaining = findVal(/^-\s*\**Remaining budget:\**\s*₹?([\d,]+)/im);
-  const shortfall = findVal(/^-\s*\**Additional budget needed:\**\s*₹?([\d,]+)/im);
-  const perPerson = findVal(/^-\s*\**Cost per person[^\n:]*:\**\s*₹?([\d,]+)/im);
-  const infeasible = /Budget Too Low|Not Feasible/i.test(md || "");
-
-  if (totalEst === null) {
-    container.innerHTML = renderMarkdown(md);
+  const bd = data.budget_data;
+  if (!bd || typeof bd.total_estimated !== "number") {
+    container.innerHTML = renderMarkdown(data.budget_plan);
     return;
   }
 
-  const lines = (md || "").replace(/\r\n?/g, "\n").split("\n");
-  const tableLines = lines.filter((l) => l.trim().startsWith("|")).join("\n");
-  const warnHtml = infeasible ? `<div class="budget-warning">${lines.filter((l) => l.trim().startsWith(">")).map((l, i) => i === 0 ? `<strong>${stripMd(l.replace(/^>\s?/, ""))}</strong>` : `<div>${inline(l.trim().replace(/^>\s?/, ""))}</div>`).join("")}</div>` : "";
+  const infeasible = !bd.feasible;
+  const warnHtml = infeasible
+    ? `<div class="budget-warning"><strong>Budget Too Low — Not Feasible as Entered</strong><div>${inline(bd.note || "")}</div>${bd.main_driver ? `<div>Main expense driving the cost: <strong>${inline(bd.main_driver)}</strong> (${formatINR(bd.main_driver_amount || 0)}).</div>` : ""}</div>`
+    : "";
   const iconWallet = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a4.5 4.5 0 0 0 0-9"/></svg>`;
   const iconCalc = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>`;
   const iconUsers = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
   const iconCheck = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
   const thirdLabel = infeasible ? "Additional Needed" : "Remaining Budget";
-  const thirdVal = infeasible ? formatINR(shortfall ?? 0) : formatINR(remaining ?? 0);
+  const thirdVal = infeasible ? formatINR(bd.shortfall || 0) : (bd.remaining !== null ? formatINR(bd.remaining) : "—");
   const badgeHtml = infeasible ? `<span class="budget-pill warn">Over Budget</span>` : `<span class="budget-pill">Within Budget</span>`;
+
+  const catRows = (bd.categories || []).map((c) => `
+    <tr>
+      <td><strong>${inline(c.label)}</strong> (${inline(c.desc)})</td>
+      <td>${formatINR(c.amount)}</td>
+      <td>${formatINR(c.per_person)}</td>
+    </tr>`).join("");
 
   container.innerHTML = `
     ${warnHtml}
     <div class="budget-kpis">
       <div class="budget-kpi">
         <div class="kpi-top">${iconWallet}<span>Total Budget</span></div>
-        <div class="kpi-num">${userBudget !== null ? formatINR(userBudget) : "—"}</div>
+        <div class="kpi-num">${bd.user_budget !== null ? formatINR(bd.user_budget) : "—"}</div>
       </div>
       <div class="budget-kpi">
         <div class="kpi-top">${iconCalc}<span>${infeasible ? "Min. Realistic" : "Estimated Expenses"}</span></div>
-        <div class="kpi-num">${formatINR(totalEst)}</div>
+        <div class="kpi-num">${formatINR(bd.total_estimated)}</div>
       </div>
       <div class="budget-kpi">
         <div class="kpi-top">${iconUsers}<span>Cost Per Person</span></div>
-        <div class="kpi-num">${perPerson !== null ? formatINR(perPerson) : "—"}</div>
+        <div class="kpi-num">${formatINR(bd.per_person)}</div>
       </div>
       <div class="budget-kpi ${infeasible ? "" : "highlight"}">
         <div class="kpi-top">${iconCheck}<span>${thirdLabel}</span></div>
@@ -306,9 +257,77 @@ function renderBudget(md) {
         ${badgeHtml}
       </div>
     </div>
-    ${renderMarkdown(tableLines)}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Expense Category</th><th>${infeasible ? "Min. Realistic Estimate" : "Estimated Amount"}</th><th>Cost per Person</th></tr></thead>
+        <tbody>
+          ${catRows}
+          <tr><td><strong>${infeasible ? "Minimum Realistic Total" : "Total"}</strong></td><td><strong>${formatINR(bd.total_estimated)}</strong></td><td><strong>${formatINR(bd.per_person)}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
     <p class="budget-footnote">All amounts are rough estimates in Indian Rupees (₹), not verified live prices.</p>
   `;
+}
+
+function renderItinerary(data) {
+  const container = $("sec-itinerary");
+  const it = data.itinerary_data;
+  if (!it || !Array.isArray(it.days) || !it.days.length) {
+    container.innerHTML = renderMarkdown(data.itinerary);
+    return;
+  }
+  const rows = it.days.map((d) => `
+    <tr>
+      <td><strong>${inline(d.day)}</strong></td>
+      <td>${inline(d.morning)}</td>
+      <td>${inline(d.afternoon)}</td>
+      <td>${inline(d.evening)}</td>
+    </tr>`).join("");
+  container.innerHTML = `
+    ${it.pace_note ? `<p><em>${inline(it.pace_note)}</em></p>` : ""}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Day</th><th>Morning</th><th>Afternoon</th><th>Evening</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    ${it.reminder ? `<p class="section-footnote">${inline(it.reminder)}</p>` : ""}
+  `;
+}
+
+const STORAGE_KEY = "travel_last_plan";
+
+function displayPlan(data) {
+  const t = data.trip;
+  $("tripTitle").textContent = `${t.starting_location} → ${t.destination}`;
+  $("tripMeta").textContent = `${t.days} day(s) · ${t.travellers} traveller(s) · Budget: ${t.budget}`;
+  renderHeroPolaroid(t.destination);
+  renderDestinations(data);
+  renderBudget(data);
+  renderItinerary(data);
+  renderFoodCards(data.local_food);
+  setActiveTab("all");
+  $("loadingState").classList.add("hidden");
+  $("emptyState").classList.add("hidden");
+  $("planOutput").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function initSavedPlan() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved?.trip?.destination) return;
+    $("restoreBtn").textContent = `Restore last plan: ${saved.trip.destination} (${saved.trip.days} day${saved.trip.days > 1 ? "s" : ""})`;
+    $("restoreLastPlan").classList.remove("hidden");
+    $("restoreBtn").addEventListener("click", () => displayPlan(saved));
+    $("dismissRestoreBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      $("restoreLastPlan").classList.add("hidden");
+    });
+  } catch { /* ignore storage errors */ }
 }
 
 function showError(msg) {
@@ -329,6 +348,9 @@ $("backHomeBtn").addEventListener("click", () => {
   $("emptyState").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
+
+$("printPlanBtn").addEventListener("click", () => window.print());
+initSavedPlan();
 
 $("tripForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -356,18 +378,8 @@ $("tripForm").addEventListener("submit", async (e) => {
     const res = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Could not generate travel plan.");
-    const t = data.trip;
-    $("tripTitle").textContent = `${t.starting_location} → ${t.destination}`;
-    $("tripMeta").textContent = `${t.days} day(s) · ${t.travellers} traveller(s) · Budget: ${t.budget}`;
-    renderHeroPolaroid(t.destination);
-    renderDestinations(data.destinations, t.destination);
-    renderBudget(data.budget_plan);
-    $("sec-itinerary").innerHTML = renderMarkdown(data.itinerary);
-    renderFoodCards(data.local_food);
-    setActiveTab("all");
-    $("loadingState").classList.add("hidden");
-    $("planOutput").classList.remove("hidden");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+    displayPlan(data);
   } catch (err) {
     $("loadingState").classList.add("hidden");
     $("emptyState").classList.remove("hidden");

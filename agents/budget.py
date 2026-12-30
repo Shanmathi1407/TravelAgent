@@ -1,14 +1,15 @@
-"""Budget Agent: budget-first 4-category expense estimates with honest feasibility check."""
+"""Budget Agent: budget-first INR estimates with exact Python math, structured data, and model fallback."""
 
 import json
 import os
 import re
 from pathlib import Path
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, RateLimitError
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
+FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 CATEGORIES = [
     ("accommodation", "Accommodation", "Hotel or room expenses"),
@@ -41,7 +42,6 @@ def _clean_text(val: object) -> str:
 
 
 def _fit_within_budget(amounts: dict[str, int], limit: int) -> dict[str, int]:
-    """Scale amounts down slightly only for small rounding overshoots so sum <= limit."""
     total = sum(amounts.values())
     if total <= limit or total == 0:
         return amounts
@@ -49,7 +49,31 @@ def _fit_within_budget(amounts: dict[str, int], limit: int) -> dict[str, int]:
     return {k: int(amounts[k] * ratio) for k in amounts}
 
 
-def estimate_budget(destination: str, starting_location: str, days: int, travellers: int, budget: str) -> str:
+def _call_json(client: Groq, messages: list[dict]) -> dict:
+    models = list(dict.fromkeys([GROQ_MODEL, FALLBACK_MODEL]))
+    last_err = None
+    for model in models:
+        try:
+            res = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=0.2,
+                max_tokens=500,
+                reasoning_effort="low",
+                response_format={"type": "json_object"},
+            )
+            raw = (res.choices[0].message.content or "{}").strip()
+            m = re.search(r"\{[\s\S]*\}", raw)
+            return json.loads(m.group(0) if m else raw)
+        except RateLimitError as exc:
+            last_err = exc
+            continue
+        except json.JSONDecodeError as exc:
+            raise ValueError("Budget Agent returned invalid data. Please try again.") from exc
+    raise last_err
+
+
+def estimate_budget_full(destination: str, starting_location: str, days: int, travellers: int, budget: str) -> tuple[str, dict]:
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key or api_key == "your_groq_api_key_here":
         raise ValueError("GROQ_API_KEY is missing in Travel/.env.")
@@ -64,7 +88,7 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
         f"- Duration: {days} day(s) ({nights} night(s))\n"
         f"- Travellers: {trav_count}\n"
         f"- User's total budget (MAIN CONSTRAINT, in INR): {budget_inr}\n"
-        f"- Currency: ALWAYS Indian Rupees (INR / ₹) — NEVER use USD ($), EUR (€), or GBP (£). Convert international destination costs into realistic INR.\n\n"
+        "- Currency: ALWAYS Indian Rupees (INR / ₹) — NEVER use USD ($), EUR (€), or GBP (£). Convert international destination costs into realistic INR.\n\n"
         "Expense rules (ONLY these 4 categories — NO flights or intercity travel):\n"
         "- accommodation: hotel, hostel, or room expenses for all nights and rooms needed\n"
         "- food: breakfast, lunch and dinner for everyone\n"
@@ -84,23 +108,13 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
         '- "feasibility_note": string (empty if feasible, short honest explanation if not, using ₹ for any amounts)\n'
         '- "accommodation", "food", "transportation", "activities": non-negative whole numbers in INDIAN RUPEES (INR).'
     )
-    res = Groq(api_key=api_key).chat.completions.create(
-        model=GROQ_MODEL,
-        messages=[
+    data = _call_json(
+        Groq(api_key=api_key),
+        [
             {"role": "system", "content": "You are a realistic, budget-first travel cost planner returning strict JSON only."},
             {"role": "user", "content": prompt},
         ],
-        temperature=0.2,
-        max_tokens=500,
-        reasoning_effort="low",
-        response_format={"type": "json_object"},
     )
-    raw_json = (res.choices[0].message.content or "{}").strip()
-    m = re.search(r"\{[\s\S]*\}", raw_json)
-    try:
-        data = json.loads(m.group(0) if m else raw_json)
-    except json.JSONDecodeError as exc:
-        raise ValueError("Budget Agent returned invalid data. Please try again.") from exc
 
     amounts = {k: max(0, round(float(data.get(k, 0)))) for k, _, _ in CATEGORIES}
     raw_total = sum(amounts.values())
@@ -117,9 +131,14 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
         limit = None
 
     total_est = sum(amounts.values())
-    per_person = total_est / trav_count
+    per_person = round(total_est / trav_count)
     rows = [
         f"| **{label}** ({desc}) | {_fmt(amounts[key])} | {_fmt(amounts[key] / trav_count)} |"
+        for key, label, desc in CATEGORIES
+    ]
+
+    categories_data = [
+        {"key": key, "label": label, "desc": desc, "amount": amounts[key], "per_person": round(amounts[key] / trav_count)}
         for key, label, desc in CATEGORIES
     ]
 
@@ -130,7 +149,7 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
         note = _clean_text(data.get("feasibility_note")) or (
             f"Even economical options for {days} day(s) and {trav_count} traveller(s) in {destination} typically cost more than {_fmt(limit)}."
         )
-        output = (
+        md = (
             f"> **Budget Too Low — Not Feasible as Entered**\n"
             f"> {note}\n"
             f"> Main expense driving the cost: **{main_label}** ({_fmt(amounts[main_key])}).\n\n"
@@ -143,24 +162,40 @@ def estimate_budget(destination: str, starting_location: str, days: int, travell
             + f"- **Additional budget needed:** {_fmt(shortfall)}\n"
             + f"- **Cost per person (minimum estimate):** {_fmt(per_person)}"
         )
+        structured = {
+            "feasible": False, "user_budget": limit, "total_estimated": total_est,
+            "per_person": per_person, "remaining": None, "shortfall": shortfall,
+            "main_driver": main_label, "main_driver_amount": amounts[main_key],
+            "note": note, "categories": categories_data,
+        }
     else:
+        remaining = max(0, limit - total_est) if limit is not None else None
         summary = [
             f"- **User's total budget:** {_fmt(limit) if limit is not None else budget}",
             f"- **Total estimated expenses:** {_fmt(total_est)}",
             f"- **Cost per person:** {_fmt(per_person)}",
         ]
-        if limit is not None:
-            remaining = max(0, limit - total_est)
+        if remaining is not None:
             summary.append(f"- **Remaining budget:** {_fmt(remaining)} (**Within budget**)")
-        output = (
+        md = (
             "| Expense Category | Estimated Amount | Cost per Person |\n"
             "| --- | --- | --- |\n"
             + "\n".join(rows)
             + f"\n| **Total** | **{_fmt(total_est)}** | **{_fmt(per_person)}** |\n\n"
             + "\n".join(summary)
         )
+        structured = {
+            "feasible": True, "user_budget": limit, "total_estimated": total_est,
+            "per_person": per_person, "remaining": remaining, "shortfall": 0,
+            "main_driver": "", "main_driver_amount": 0, "note": "", "categories": categories_data,
+        }
 
-    return output + "\n\n*Note: All amounts are rough estimates in Indian Rupees (₹), not verified live prices.*"
+    md += "\n\n*Note: All amounts are rough estimates in Indian Rupees (₹), not verified live prices.*"
+    return md, structured
+
+
+def estimate_budget(destination: str, starting_location: str, days: int, travellers: int, budget: str) -> str:
+    return estimate_budget_full(destination, starting_location, days, travellers, budget)[0]
 
 
 if __name__ == "__main__":
