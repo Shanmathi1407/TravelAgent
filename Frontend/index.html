@@ -67,9 +67,9 @@
           <strong>Agent Workflow</strong>
           <ul>
             <li>Destination &amp; Budget run in parallel</li>
-            <li>Itinerary uses Destination output</li>
-            <li>Hotel uses Destination &amp; Budget</li>
-            <li>Orchestrator combines plan &amp; tips</li>
+            <li>Budget estimates costs &amp; suggests hotels</li>
+            <li>Itinerary uses Destination &amp; Budget</li>
+            <li>Orchestrator combines the final plan</li>
           </ul>
         </div>
       </aside>
@@ -80,16 +80,14 @@
           <p>Fill in your 5 trip details on the left and click <strong>Plan My Trip</strong> to get:</p>
           <ul>
             <li>Recommended tourist destinations</li>
-            <li>Estimated budget breakdown</li>
+            <li>Estimated budget breakdown &amp; hotel recommendations</li>
             <li>Day-wise travel itinerary</li>
-            <li>Hotel recommendations</li>
-            <li>Useful travel tips</li>
           </ul>
         </div>
         <div id="loadingState" class="loading-card hidden">
           <div class="spinner"></div>
-          <h3>Planning your trip with 4 AI agents...</h3>
-          <p>Coordinating destination suggestions, budget breakdown, day-wise itinerary, hotel recommendations, and travel tips.</p>
+          <h3>Planning your trip with 3 AI agents...</h3>
+          <p>Coordinating destination suggestions, budget breakdown with hotel recommendations, and day-wise itinerary.</p>
         </div>
         <div id="planOutput" class="hidden">
           <div class="summary-bar">
@@ -102,10 +100,8 @@
           <nav class="tabs" role="tablist" aria-label="Travel plan sections">
             <button class="tab active" data-target="all" type="button">All Sections</button>
             <button class="tab" data-target="destinations" type="button">Destinations</button>
-            <button class="tab" data-target="budget_plan" type="button">Budget</button>
+            <button class="tab" data-target="budget_plan" type="button">Budget &amp; Hotels</button>
             <button class="tab" data-target="itinerary" type="button">Itinerary</button>
-            <button class="tab" data-target="hotels" type="button">Hotels</button>
-            <button class="tab" data-target="travel_tips" type="button">Travel Tips</button>
           </nav>
           <div class="sections">
             <article class="result-card" data-section="destinations">
@@ -113,20 +109,12 @@
               <div id="sec-destinations" class="markdown"></div>
             </article>
             <article class="result-card" data-section="budget_plan">
-              <div class="card-head"><h3>Estimated Budget Breakdown</h3><span class="agent-tag">Budget Agent</span></div>
+              <div class="card-head"><h3>Estimated Budget &amp; Hotel Recommendations</h3><span class="agent-tag">Budget Agent</span></div>
               <div id="sec-budget_plan" class="markdown"></div>
             </article>
             <article class="result-card" data-section="itinerary">
               <div class="card-head"><h3>Day-Wise Travel Itinerary</h3><span class="agent-tag">Itinerary Agent</span></div>
               <div id="sec-itinerary" class="markdown"></div>
-            </article>
-            <article class="result-card" data-section="hotels">
-              <div class="card-head"><h3>Hotel Recommendations</h3><span class="agent-tag">Hotel Agent</span></div>
-              <div id="sec-hotels" class="markdown"></div>
-            </article>
-            <article class="result-card" data-section="travel_tips">
-              <div class="card-head"><h3>Useful Travel Tips</h3><span class="agent-tag">Orchestrator</span></div>
-              <div id="sec-travel_tips" class="markdown"></div>
             </article>
           </div>
         </div>

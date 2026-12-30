@@ -86,7 +86,7 @@ $("tripForm").addEventListener("submit", async (e) => {
     const t = data.trip;
     $("tripTitle").textContent = `${t.starting_location} → ${t.destination}`;
     $("tripMeta").textContent = `${t.days} day(s) · ${t.travellers} traveller(s) · Budget: ${t.budget}`;
-    for (const k of ["destinations", "budget_plan", "itinerary", "hotels", "travel_tips"])
+    for (const k of ["destinations", "budget_plan", "itinerary"])
       $(`sec-${k}`).innerHTML = renderMarkdown(data[k]);
     setActiveTab("all");
     $("loadingState").classList.add("hidden");
