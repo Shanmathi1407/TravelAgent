@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/Frontend/styles.css?v=7" />
+  <link rel="stylesheet" href="/Frontend/styles.css?v=9" />
 </head>
 <body>
   <div class="page">
@@ -32,6 +32,10 @@
         <circle cx="4" cy="22" r="2.5" fill="#DDAF32" />
         <path d="M108 10l14-5-6 12-2-5-6-2Z" fill="#493F32" />
       </svg>
+      <button type="button" id="backHomeBtn" class="back-home-btn" aria-label="Back to Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back to Home</span>
+      </button>
     </header>
 
     <main class="layout">
@@ -344,11 +348,22 @@
         </div>
         <div id="planOutput" class="hidden">
           <div class="summary-bar">
-            <div>
-              <h2 id="tripTitle">Your Travel Plan</h2>
+            <div class="summary-copy">
+              <span class="journal-kicker">Travel journal ready</span>
+              <h2 class="results-heading">Your Travel Plan is Ready!</h2>
+              <p id="tripTitle" class="trip-route"></p>
               <p id="tripMeta" class="trip-meta"></p>
+              <div class="disclaimer">All costs, fares, and timings are rough <strong>estimates</strong> in Indian Rupees (₹), not live or verified prices. Always confirm before booking.</div>
             </div>
-            <div class="disclaimer">All costs, fares, and timings are rough <strong>estimates</strong>, not live or verified prices. Always confirm before booking.</div>
+            <figure class="summary-polaroid" aria-label="Destination snapshot">
+              <span class="polaroid-tape" aria-hidden="true"></span>
+              <div id="heroPolaroidFrame" class="polaroid-img-wrap">
+                <div class="polaroid-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+              </div>
+              <figcaption id="polaroidCaption" class="polaroid-caption">memories ahead</figcaption>
+            </figure>
           </div>
           <nav class="tabs" role="tablist" aria-label="Travel plan sections">
             <button class="tab active" data-target="all" type="button">All Sections</button>
@@ -359,19 +374,43 @@
           </nav>
           <div class="sections">
             <article class="result-card" data-section="destinations">
-              <div class="card-head"><h3>Recommended Tourist Destinations</h3><span class="agent-tag">Destination Agent</span></div>
+              <div class="card-head">
+                <div>
+                  <span class="section-note">mapped by area</span>
+                  <h3>Recommended Tourist Destinations</h3>
+                </div>
+                <span class="agent-tag">Destination Agent</span>
+              </div>
               <div id="sec-destinations" class="markdown"></div>
             </article>
             <article class="result-card" data-section="budget_plan">
-              <div class="card-head"><h3>Estimated Budget Breakdown</h3><span class="agent-tag">Budget Agent</span></div>
+              <div class="card-head">
+                <div>
+                  <span class="section-note">rough estimates in ₹</span>
+                  <h3>Estimated Budget Breakdown</h3>
+                </div>
+                <span class="agent-tag">Budget Agent</span>
+              </div>
               <div id="sec-budget_plan" class="markdown"></div>
             </article>
             <article class="result-card" data-section="itinerary">
-              <div class="card-head"><h3>Day-Wise Travel Itinerary</h3><span class="agent-tag">Itinerary Agent</span></div>
+              <div class="card-head">
+                <div>
+                  <span class="section-note">day by day</span>
+                  <h3>Day-Wise Travel Itinerary</h3>
+                </div>
+                <span class="agent-tag">Itinerary Agent</span>
+              </div>
               <div id="sec-itinerary" class="markdown"></div>
             </article>
             <article class="result-card" data-section="local_food">
-              <div class="card-head"><h3>Local Food Recommendations</h3><span class="agent-tag">Destination Agent</span></div>
+              <div class="card-head">
+                <div>
+                  <span class="section-note">taste the region</span>
+                  <h3>Local Food Recommendations</h3>
+                </div>
+                <span class="agent-tag">Destination Agent</span>
+              </div>
               <div id="sec-local_food" class="food-grid"></div>
             </article>
           </div>
@@ -379,6 +418,6 @@
       </section>
     </main>
   </div>
-  <script src="/Frontend/app.js?v=4"></script>
+  <script src="/Frontend/app.js?v=6"></script>
 </body>
 </html>
